@@ -3,6 +3,8 @@ import json
 import os
 import re
 import sys
+import threading
+import webbrowser
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -20,7 +22,8 @@ load_dotenv(Path(__file__).with_name(".env"))
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-NAVER_URL = "https://naverapihub.apigw.ntruss.com/search/v1/{kind}"  # NAVER API HUB (kind: news / blog)
+APP_URL = "http://127.0.0.1:5000"  # 실행 시 브라우저로 여는 주소
+NAVER_URL ="https://naverapihub.apigw.ntruss.com/search/v1/{kind}"  # NAVER API HUB (kind: news / blog)
 
 MAX_HISTORY = 20  # 서버로 받아들이는 최근 대화 개수
 SEARCH_DISPLAY = 10  # 뉴스·블로그 각각 가져올 글 수 (합쳐서 AI에게 보내므로 토큰 한도 고려)
@@ -31,7 +34,7 @@ PICK_RETRIES = 2  # 글 고르기(JSON) 시도 횟수
 
 # 토큰 절약을 위해 AI 지시문은 영어로 쓰고, 답변은 한국어로 하게 한다
 BASE_PROMPT = (
-    "You are '서울이', a friendly guide to events and local news in Seoul, Korea "
+    "You are '서울의 축제', a friendly guide to events and local news in Seoul, Korea "
     "(festivals, exhibitions, performances, markets, seasonal events). Always reply in Korean. "
     "Never invent event names, dates, places or prices; tell the user to check the official source. "
     "Only cover events in Seoul. For unrelated questions, answer briefly and steer back to Seoul events."
@@ -334,4 +337,9 @@ if __name__ == "__main__":
         raise SystemExit(".env에 GROQ_API_KEY(또는 GEMINI_API_KEY)를 설정해주세요.")
     if not (naver_id and naver_secret):
         raise SystemExit(".env에 NAVER_CLIENT_ID, NAVER_CLIENT_SECRET을 설정해주세요.")
-    app.run(debug=True)
+    # 서버가 뜰 시간을 1초 준 뒤 브라우저로 채팅 화면을 연다
+    threading.Timer(1.0, webbrowser.open, args=[APP_URL]).start()
+    print(f"🌐 브라우저에서 {APP_URL} 을 엽니다. (안 열리면 직접 접속)")
+    # use_reloader=False: 자동 재시작이 다른 환경(site-packages) 파일 변경까지 감지해 서버가 계속 재시작되는 것 방지
+    # (코드를 고친 뒤에는 Ctrl+C로 끄고 다시 실행)
+    app.run(debug=True, use_reloader=False)
