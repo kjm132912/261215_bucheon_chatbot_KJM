@@ -20,6 +20,9 @@ from groq import BadRequestError, Groq, RateLimitError
 load_dotenv(Path(__file__).with_name(".env"))
 
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+# gpt-oss는 답변 전 내부 추론을 하는데, 길어지면 토큰이 모자라 JSON이 끊긴다 (json_validate_failed)
+# → 목록에서 번호 고르기는 깊은 추론이 필요 없으므로 low로 줄인다
+GROQ_REASONING_EFFORT = os.getenv("GROQ_REASONING_EFFORT", "low")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 APP_URL = "http://127.0.0.1:5000"  # 실행 시 브라우저로 여는 주소
@@ -120,7 +123,9 @@ def ask_gemini(messages: list[dict], json_mode: bool = False) -> str:
 def ask(messages: list[dict], json_mode: bool = False) -> str:
     if client:
         try:
-            extra = {"response_format": {"type": "json_object"}} if json_mode else {}
+            extra: dict = {"response_format": {"type": "json_object"}} if json_mode else {}
+            if "gpt-oss" in GROQ_MODEL:  # reasoning_effort는 추론 모델에만 있는 옵션
+                extra["reasoning_effort"] = GROQ_REASONING_EFFORT
             res = client.chat.completions.create(model=GROQ_MODEL, messages=messages, **extra)
             return res.choices[0].message.content or ""
         except RateLimitError:

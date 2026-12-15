@@ -123,6 +123,6 @@ flowchart LR
 
 | 용도 | 모델 / API | 비고 |
 |---|---|---|
-| 질문 분류·글 고르기 (기본) | Groq `openai/gpt-oss-20b` | `.env`의 `GROQ_MODEL`로 변경 가능 |
+| 질문 분류·글 고르기 (기본) | Groq `openai/gpt-oss-20b` | `.env`의 `GROQ_MODEL`로 변경 가능. 추론 강도는 `low` (`GROQ_REASONING_EFFORT`, 내부 추론이 길어져 JSON이 끊기는 것 방지) |
 | Groq 한도 소진 시 대체 | Gemini `gemini-3.5-flash-lite` | `.env`의 `GEMINI_MODEL`로 변경 가능 |
 | 뉴스·블로그 검색 | NAVER API HUB 검색 API (뉴스, 블로그) | 하루 25,000회 (현재 한시적 무료), 질문 1개에 2회 호출 |
