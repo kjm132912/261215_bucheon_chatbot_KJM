@@ -64,21 +64,44 @@ python app.py
 ## 동작 흐름도 (Flowchart)
 
 ```mermaid
-flowchart TD
-    U["사용자 질문<br/>예: 이번 주말 서울 축제 알려줘"] --> Q["① AI: 검색어 추출<br/>(Groq, 실패 시 Gemini)"]
-    Q --> C{"질문 종류"}
-    C -->|"행사 질문 아님<br/>(인사, 잡담)"| G["AI가 일반 대화로 답변<br/>(행사 이름은 말하지 못함)"]
-    C -->|"서울 밖 지역<br/>(부산, 인천 등)"| O["고정 문구<br/>'서울만 안내해요'"]
-    C -->|"서울 행사 질문<br/>예: 서울 크리스마스 축제"| N["② 네이버 뉴스 10건 + 블로그 10건 검색"]
-    N --> F["최근 30일 글만 남기고<br/>같은 제목 제거, 최신순 정렬"]
-    F --> E{"결과가 있나?"}
-    E -->|"없음"| NF["고정 문구<br/>'찾지 못했어요'"]
-    E -->|"있음"| P["③ AI: 번호와 한 줄 요약만 선택 (최대 5개)"]
-    P --> S["④ 서버가 번호로 제목·날짜·출처·링크를 채움"]
-    S --> A["⑤ 화면 출력<br/>🔗 제목 클릭 → 원문"]
-    G --> A
-    O --> A
-    NF --> A
+flowchart LR
+    U(["🙋 질문"]):::user --> Q
+
+    subgraph S1["🤖 ① 질문 이해 · AI"]
+        Q[/"검색어 추출<br/>+ 질문 분류<br/>Groq → Gemini"/]:::ai
+    end
+
+    Q -->|"인사 · 잡담"| G(["💬 일반 대화<br/>행사 이름 없이"]):::stop
+    Q -->|"서울 밖 지역"| O(["🚫 서울만<br/>안내해요"]):::stop
+    Q -->|"서울 행사"| N
+
+    subgraph S2["🖥️ ② 글 모으기 · 서버"]
+        N[("네이버 검색<br/>뉴스 10<br/>블로그 10")]:::srv --> F["최근 30일만<br/>중복 제거<br/>최신순 정렬"]:::srv
+    end
+
+    F -->|"0건"| NF(["🔍 찾지<br/>못했어요"]):::stop
+    F -->|"1건 이상"| P
+
+    subgraph S3["🤖 ③ 글 고르기 · AI"]
+        P{{"번호 + 요약<br/>최대 5개<br/>JSON"}}:::ai
+    end
+
+    P --> A
+
+    subgraph S4["🖥️ ④ 답변 조립 · 서버"]
+        A["제목 · 날짜<br/>출처 · 링크<br/>채우기"]:::srv
+    end
+
+    A --> R(["🎉 채팅 화면<br/>제목 → 원문"]):::user
+
+    classDef user fill:#ffe3cc,stroke:#d9480f,stroke-width:2px,color:#2b2118
+    classDef ai fill:#ffd8b8,stroke:#d9480f,color:#2b2118
+    classDef srv fill:#ffffff,stroke:#8a7566,color:#2b2118
+    classDef stop fill:#f8f1ea,stroke:#b39c8c,stroke-dasharray:4 3,color:#5c4a3d
+    style S1 fill:#fff0e3,stroke:#d9480f
+    style S3 fill:#fff0e3,stroke:#d9480f
+    style S2 fill:#fdf8f3,stroke:#8a7566
+    style S4 fill:#fdf8f3,stroke:#8a7566
 ```
 
 | 단계 | 하는 일 | 누가 |
